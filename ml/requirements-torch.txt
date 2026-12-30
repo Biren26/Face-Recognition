@@ -1,0 +1,10 @@
+# PyTorch for a local Linux machine with an NVIDIA GPU.
+# These wheels bundle CUDA 13.2, so the NVIDIA driver must support CUDA 13.2
+# (check the "CUDA Version" shown by `nvidia-smi`). Tested with driver 595.112
+# on a GeForce RTX 2050. About 3 GB to download.
+#
+# Do not install this file on Google Colab: Colab ships its own PyTorch build
+# that matches its GPUs. For a CPU-only machine or an older driver, pick the
+# matching command at https://pytorch.org/get-started/locally/ instead.
+torch==2.16.0
+torchvision==0.29.2

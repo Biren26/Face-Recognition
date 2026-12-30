@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The repository root must be importable so that "import ml" works.
+pythonpath = [".."]

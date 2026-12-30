@@ -1,0 +1,46 @@
+# MRL Eye Dataset (2018_01) - download, preprocessing and split settings.
+# Paths under [source] and "processed_dir" are relative to the datasets folder
+# (default: <repo>/datasets, override with DRIVESAFE_DATASETS_DIR).
+# "report_dir" is relative to the artifacts folder (DRIVESAFE_ARTIFACTS_DIR).
+
+name = "mrl_eye"
+
+[source]
+url = "https://mrl.cs.vsb.cz/data/eyedataset/mrlEyes_2018_01.zip"
+archive = "raw/mrl_eye/mrlEyes_2018_01.zip"
+# Checksum of the archive downloaded on 2026-12-30; a different file is rejected.
+sha256 = "17ff89928005cb6e63a53fe020e419060279ff59e57555cfa49693fc1865fdfc"
+extract_to = "raw/mrl_eye/extracted"
+images_root = "raw/mrl_eye/extracted/mrlEyes_2018_01"
+
+[output]
+processed_dir = "processed/mrl_eye"
+report_dir = "reports/mrl_eye"
+
+[preprocessing]
+# Every image becomes image_size x image_size pixels, 8-bit grayscale.
+image_size = 64
+# Pillow filter: nearest | bilinear | bicubic | lanczos
+resample = "bilinear"
+# Pixel-identical images: keep one copy. If the copies have different labels,
+# drop all of them, because the correct label is unknown.
+remove_duplicates = true
+# Relative paths (inside images_root) to leave out, e.g. unreadable files.
+exclude = []
+
+[split]
+# Images of one subject never appear in more than one split.
+group_column = "subject_id"
+# Keep the mix of these columns similar in every split: the label, the camera
+# and the gender, so each split can be evaluated on all of them.
+balance_columns = ["eye_state", "sensor", "gender"]
+# Every split must contain at least this many different subjects.
+min_groups = 6
+seed = 42
+# Number of random subject assignments tried; the best-balanced one is kept.
+trials = 200000
+
+[split.fractions]
+train = 0.70
+val = 0.15
+test = 0.15
