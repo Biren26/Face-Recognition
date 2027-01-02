@@ -1,0 +1,42 @@
+# Eye-state classifier (open / closed) trained on the processed MRL Eye dataset.
+# Command-line options of ml.scripts.train_eye_state override [training] values.
+
+name = "eye_state_cnn"
+# Dataset config in ml/configs/ whose processed output is used for training.
+dataset = "mrl_eye"
+
+[model]
+# Output channels of each convolution block. Every block halves the image
+# side, so 4 blocks turn 64x64 into 4x4 feature maps.
+channels = [16, 32, 64, 128]
+# Fraction of features randomly zeroed before the final layer (regularisation).
+dropout = 0.3
+
+[training]
+epochs = 20
+batch_size = 256
+# Peak step size of the AdamW optimiser; decays to zero along a cosine curve.
+learning_rate = 0.001
+weight_decay = 0.0001
+seed = 42
+# Stop when validation macro-F1 has not improved for this many epochs; 0 never
+# stops early. Off by default: the learning rate decays to zero over "epochs",
+# and the last, small-step epochs are where the model usually settles.
+early_stopping_patience = 0
+# Background processes that load and augment images (capped at the CPU count).
+num_workers = 4
+# Half-precision arithmetic on the GPU. Ignored automatically on CPU.
+mixed_precision = true
+
+[augmentation]
+# Random changes applied to training images only, so the model sees more
+# variety than the 16 training subjects provide.
+horizontal_flip = true
+rotation_degrees = 10.0
+# Maximum shift as a fraction of the image side.
+translate = 0.08
+scale = [0.9, 1.1]
+# Brightness and contrast are varied by up to this fraction. Kept fairly strong
+# because lighting differs most between this infrared data and a webcam.
+brightness = 0.3
+contrast = 0.3

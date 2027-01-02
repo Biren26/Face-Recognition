@@ -4,5 +4,5 @@ numpy==2.6.0
 pandas==3.1.2
 pillow==13.0.0
 matplotlib==3.11.2
-# Evaluation metrics, used from Phase 3.
+# Evaluation metrics (precision, recall, F1, confusion matrix).
 scikit-learn==1.10.0

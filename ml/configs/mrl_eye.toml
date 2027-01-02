@@ -31,9 +31,10 @@ exclude = []
 [split]
 # Images of one subject never appear in more than one split.
 group_column = "subject_id"
-# Keep the mix of these columns similar in every split: the label, the camera
-# and the gender, so each split can be evaluated on all of them.
-balance_columns = ["eye_state", "sensor", "gender"]
+# Keep the mix of these columns similar in every split: the label, the camera,
+# the gender and glasses. Glasses matter most: they are the hardest case for
+# the model, so validation must contain as many of them as training does.
+balance_columns = ["eye_state", "sensor", "gender", "glasses"]
 # Every split must contain at least this many different subjects.
 min_groups = 6
 seed = 42

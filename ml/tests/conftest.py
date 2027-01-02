@@ -77,13 +77,17 @@ def make_config(tmp_path: Path, datasets_dir: Path):
 
 @pytest.fixture
 def tiny_dataset(make_config) -> DatasetConfig:
-    """9 subjects x 10 unique images of mixed sizes, named like MRL Eye files."""
+    """9 subjects x 10 unique images of mixed sizes, named like MRL Eye files.
+
+    "Open" images are brighter than "closed" ones, so a model can learn the labels.
+    """
     config = make_config()
     rng = np.random.default_rng(0)
     for subject in range(1, SUBJECTS + 1):
         for image in range(1, IMAGES_PER_SUBJECT + 1):
             eye_state = (subject + image) % 2
             name = f"s{subject:04d}_{image:05d}_0_0_{eye_state}_0_1_01.png"
-            pixels = random_pixels(rng, side=12 + (subject * image) % 30)
+            noise = random_pixels(rng, side=12 + (subject * image) % 30)
+            pixels = (noise // 3 + 120 * eye_state).astype(np.uint8)
             write_image(config.images_root / f"s{subject:04d}" / name, pixels)
     return config

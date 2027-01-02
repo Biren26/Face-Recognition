@@ -2,7 +2,8 @@
 
 Dataset card for the eye-state model (open / closed). Every number below was
 measured on the downloaded archive with `python -m ml.scripts.inspect_mrl_eye`
-and `python -m ml.scripts.prepare_mrl_eye` on 2026-12-30.
+and `python -m ml.scripts.prepare_mrl_eye` on 2026-12-30. The eye-state model
+trained on this data is described in [eye_state_cnn.md](../models/eye_state_cnn.md).
 
 ## Source and terms of use
 
@@ -100,8 +101,9 @@ files use 4 digits, and an image number is unique only within its subject.
    `s0037`), while the dataset page states 4 women and 33 men.
 6. **These are near-infrared images.** A laptop or phone webcam produces visible
    light RGB images with different skin contrast, iris appearance and noise.
-   Good results on this dataset do not guarantee good results on a webcam. Phase
-   3 has to measure this on real webcam eye crops, and consent-based RGB data
+   Good results on this dataset do not guarantee good results on a webcam. This
+   has not been measured yet: it needs eye crops from a real webcam, which exist
+   only once face-landmark cropping is built (Phase 4). Consent-based RGB data
    may be needed.
 
 ## Preprocessing
@@ -116,7 +118,7 @@ files are only read.
 | Colour | 8-bit grayscale | The source is single-channel already |
 | Size | 64 x 64, Pillow bilinear filter | Close to the median source size; only 4.4% of images are enlarged; small enough for a 4 GB GPU |
 | Storage | One `uint8` array, memory-mapped | 347 MB instead of 84,827 files; batches load in milliseconds; one file to copy to Colab |
-| Normalisation | mean 0.345794, std 0.145898 on the 0-1 scale | Computed on the training split only, so nothing leaks from validation or test |
+| Normalisation | mean 0.348360, std 0.140876 on the 0-1 scale | Computed on the training split only, so nothing leaks from validation or test |
 
 Result: 84,827 images kept, 71 excluded (66 `label_conflict`, 5 `duplicate`),
 all listed in `excluded.csv`.
@@ -124,33 +126,48 @@ all listed in `excluded.csv`.
 ## Split
 
 By subject, with seed 42. Among 200,000 random subject assignments the script
-keeps the one closest to 70 / 15 / 15% of the images whose eye-state, sensor and
-gender mix is closest to the whole dataset, with at least 6 subjects per split.
+keeps the one closest to 70 / 15 / 15% of the images whose eye-state, sensor,
+gender and glasses mix is closest to the whole dataset, with at least 6
+subjects per split.
 
-| Split | Subjects | Images | Share | Closed | Open | Open % | Glasses | Female |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| train | 16 | 59,741 | 70.4% | 29,103 | 30,638 | 51.3% | 33.4% | 27.5% |
-| val | 7 | 11,738 | 13.8% | 5,907 | 5,831 | 49.7% | 8.3% | 16.0% |
-| test | 14 | 13,348 | 15.7% | 6,901 | 6,447 | 48.3% | 22.7% | 25.4% |
+| Split | Subjects | Images | Share | Closed | Open | Open % | Glasses | Strong reflections | Female |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| train | 20 | 59,402 | 70.0% | 29,420 | 29,982 | 50.5% | 27.9% | 13.8% | 30.9% |
+| val | 6 | 13,280 | 15.7% | 6,706 | 6,574 | 49.5% | 29.1% | 16.8% | 12.4% |
+| test | 11 | 12,145 | 14.3% | 5,785 | 6,360 | 52.4% | 29.1% | 18.7% | 14.3% |
 
 | Split | RealSense | IDS | Aptina |
 | --- | ---: | ---: | ---: |
-| train | 48,104 | 8,873 | 2,764 |
-| val | 10,357 | 1,381 | 0 |
-| test | 11,610 | 1,738 | 0 |
+| train | 49,863 | 8,418 | 1,121 |
+| val | 9,801 | 1,836 | 1,643 |
+| test | 10,407 | 1,738 | 0 |
 
-- train: `s0001 s0004 s0005 s0007 s0012 s0013 s0014 s0015 s0018 s0026 s0028 s0029 s0030 s0032 s0036 s0037`
-- val: `s0002 s0016 s0019 s0023 s0027 s0034 s0035`
-- test: `s0003 s0006 s0008 s0009 s0010 s0011 s0017 s0020 s0021 s0022 s0024 s0025 s0031 s0033`
+- train: `s0004 s0006 s0007 s0010 s0011 s0013 s0014 s0015 s0016 s0018 s0019 s0020 s0023 s0025 s0026 s0029 s0032 s0035 s0036 s0037`
+- val: `s0003 s0012 s0017 s0024 s0028 s0034`
+- test: `s0001 s0002 s0005 s0008 s0009 s0021 s0022 s0027 s0030 s0031 s0033`
 
-Limitations of this split:
+### Why glasses are balanced
 
-- Aptina images exist for only two subjects, both among the three largest, so
-  they are all in the training split and that sensor is not evaluated.
-- IDS images in validation and test come from 2 and 1 subjects respectively and
-  are 86 to 90% open, so per-sensor results for IDS rest on few people.
-- Validation has 7 subjects, one woman, and few images with glasses (8.3%).
-- With 37 people in total, test results describe 14 individuals. Treat small
+The first version of this split balanced eye state, sensor and gender only.
+Validation then held 8.3% images with glasses and 3.3% with strong reflections,
+against 33.4% and 18.6% in training. The first model scored 99.1% on that
+validation set but 94.4% on its test set, and most test errors were eyes behind
+glasses. Validation chooses the best epoch, so it must contain the hard cases
+in the same proportion as the data the model will meet. The split was rebuilt
+with glasses added before any model setting was tuned; scores from the first
+split are not comparable with later ones.
+
+### Limitations of this split
+
+- One subject, `s0012`, provides 66% of the validation images, because the five
+  largest subjects hold almost half of the dataset. Validation scores mostly
+  describe that person.
+- Aptina images exist for two subjects only (`s0014` in training, `s0012` in
+  validation), so that sensor is not in the test split.
+- IDS images in validation and test come from 2 and 1 subjects and are 86 to
+  93% open, so per-sensor results for IDS rest on very few people.
+- Validation and test each contain one woman.
+- With 37 people in total, test results describe 11 individuals. Treat small
   differences between models as noise.
 
 ## Processed files
